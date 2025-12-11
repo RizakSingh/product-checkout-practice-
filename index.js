@@ -1,17 +1,14 @@
-// Scroll to section 2
-const bookBtn = document.getElementById("bookNowBtn");
-const section2 = document.getElementById("servicesSection");
-
-bookBtn.addEventListener("click", () => {
-    section2.scrollIntoView({ behavior: "smooth" });
+// Smooth scroll to Section 2
+document.getElementById("bookNowBtn").addEventListener("click", () => {
+    document.getElementById("servicesSection").scrollIntoView({ behavior: "smooth" });
 });
 
 
-// CART LOGIC
+// CART SYSTEM
 let addButtons = document.querySelectorAll(".service-add-btn");
-let cartTable = document.querySelector(".cart-table");
-let emptyBox = document.querySelector(".cart-empty");
-let totalAmount = document.querySelector(".cart-total-price");
+let cartBody = document.getElementById("cart-body");
+let emptyState = document.getElementById("emptyState");
+let totalAmount = document.getElementById("totalAmount");
 
 let serial = 1;
 let total = 0;
@@ -19,60 +16,89 @@ let total = 0;
 addButtons.forEach((btn) => {
     btn.addEventListener("click", () => {
 
-        // If already added → Remove it
+        let row = btn.parentElement; // service-row
+        let name = row.querySelector(".service-name").textContent;
+        let price = parseInt(row.querySelector(".service-price").textContent);
+
+        // ---------------- REMOVE ITEM ----------------
         if (btn.classList.contains("added")) {
-
-            let price = parseInt(btn.dataset.price);
-            total -= price;
-            totalAmount.textContent = "₹ " + total;
-
-            // remove the row
             let rowId = btn.dataset.row;
+            let oldPrice = parseInt(btn.dataset.price);
+
             document.getElementById(rowId).remove();
 
-            btn.textContent = "Add Item +";
+            total -= oldPrice;
+            totalAmount.textContent = "₹ " + total;
+
+            btn.textContent = "Add";
             btn.classList.remove("added");
 
-            // if cart empty → show empty message
-            if (cartTable.querySelectorAll("tr").length === 1) {
-                emptyBox.style.display = "block";
+            if (cartBody.children.length === 0) {
+                emptyState.style.display = "block";
             }
 
             return;
         }
 
-        // FIRST TIME ADDING ------------------------------
+        // ---------------- ADD ITEM ----------------
+        emptyState.style.display = "none";
 
-        let parent = btn.parentElement;
-        let name = parent.querySelector(".service-name").textContent;
-        let price = parseInt(parent.querySelector(".service-price").textContent.replace("₹",""));
-
-        emptyBox.style.display = "none";
-
-        // create row
-        let row = document.createElement("tr");
+        let tr = document.createElement("tr");
         let rowId = "row-" + serial;
-        row.id = rowId;
+        tr.id = rowId;
 
-        row.innerHTML = `
+        tr.innerHTML = `
             <td>${serial}</td>
             <td>${name}</td>
             <td>₹${price}</td>
         `;
 
-        cartTable.appendChild(row);
+        cartBody.appendChild(tr);
 
-        // update totals
         total += price;
         totalAmount.textContent = "₹ " + total;
-        serial++;
 
-        // turn Add → Remove
-        btn.textContent = "Remove";
         btn.classList.add("added");
+        btn.textContent = "Remove";
 
-        // store row and price to button
         btn.dataset.row = rowId;
         btn.dataset.price = price;
+
+        serial++;
     });
+});
+
+
+
+// ---------------- EMAILJS BOOKING SYSTEM ----------------
+document.getElementById("finalBookBtn").addEventListener("click", function () {
+
+    let name = document.getElementById("nameInput").value;
+    let email = document.getElementById("emailInput").value;
+    let phone = document.getElementById("phoneInput").value;
+
+    if (cartBody.children.length === 0) {
+        alert("Add at least one service before booking.");
+        return;
+    }
+
+    if (!name || !email || !phone) {
+        alert("Please fill all fields before booking.");
+        return;
+    }
+
+    emailjs.send("service_3n5r41d", "template_4cki9wl", {
+        user_name: name,
+        user_email: email,
+        user_phone: phone,
+        total_amount: total
+    }, "xx_hXLhvZk75Iir8-") 
+    .then(function () {
+        alert("Booking Successful! A confirmation email has been sent.");
+    })
+    .catch(function (err) {
+        alert("Error sending email. Check console.");
+        console.log(err);
+    });
+
 });
